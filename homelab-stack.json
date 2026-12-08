@@ -1,0 +1,66 @@
+{
+  "$schema": "https://homelab-ngx.com/schema/stack-1.json",
+  "version": "1.1",
+  "name": "nextcloud",
+  "description": "Nextcloud self-hosted file sync, calendar, contacts and collaboration server.",
+  "nixpkgs": "nixos-unstable",
+  "services": [
+    {
+      "unit": "phpfpm-nextcloud.service",
+      "label": "Nextcloud",
+      "description": "A safe home for all your data: file sync, calendars, contacts and sharing.",
+      "upstream": "https://nextcloud.com",
+      "icon": "nextcloud",
+      "package": "config.services.nextcloud.package",
+      "with": ["nextcloud-cron.timer"]
+    },
+    { "unit": "nginx.service", "label": "nginx", "upstream": "https://nginx.org" },
+    { "unit": "postgresql.service", "label": "PostgreSQL", "upstream": "https://www.postgresql.org" },
+    { "unit": "redis-nextcloud.service", "label": "Redis", "upstream": "https://redis.io", "icon": "redis" }
+  ],
+  "grants": {
+    "routes": [{ "host": "nextcloud", "port": 8080, "max_body": "10GB" }]
+  },
+  "variables": [
+    {
+      "name": "DATA_DIR",
+      "kind": "path",
+      "required": true,
+      "mount": "/pool/nextcloud",
+      "owner": "nextcloud",
+      "group": "nextcloud",
+      "description": "Nextcloud's data folder: user files and config.php. The stack's nextcloud user and group take its owner and group."
+    },
+    {
+      "name": "ADMIN_PASSWORD",
+      "kind": "secret",
+      "description": "Password for the initial admin account. Unset, the stack makes a random one at the first start and writes it to /var/lib/nextcloud/first-admin-password."
+    },
+    {
+      "name": "OIDC_ISSUER_URL",
+      "kind": "env",
+      "description": "Your OIDC provider's issuer URL, such as https://auth.example.com. Set it with the two below to sign in through the provider."
+    },
+    { "name": "OIDC_CLIENT_ID", "kind": "env", "description": "The client ID the provider gave Nextcloud." },
+    { "name": "OIDC_CLIENT_SECRET", "kind": "secret", "description": "The client secret the provider gave Nextcloud." }
+  ],
+  "backup": {
+    "prepare": "postgresqlBackup-nextcloud.service",
+    "folders": [
+      { "label": "Database dump", "path": "/var/backup/postgresql" },
+      {
+        "label": "Nextcloud data",
+        "variable": "DATA_DIR",
+        "exclude": [
+          { "pattern": "/data/appdata_*/preview/**", "reason": "Generated previews. Nextcloud makes them again." },
+          { "pattern": "/data/appdata_*/css/**", "reason": "Compiled stylesheet cache. Nextcloud makes it again." },
+          { "pattern": "/data/appdata_*/js/**", "reason": "Compiled script cache. Nextcloud makes it again." },
+          { "pattern": "/data/*/uploads/**", "reason": "In-progress chunked uploads." },
+          { "pattern": "/data/nextcloud.log*", "reason": "Log files." }
+        ]
+      },
+      { "label": "Installed apps", "path": "/var/lib/nextcloud/store-apps" }
+    ]
+  },
+  "health": { "http": { "port": 8080, "path": "/status.php" } }
+}
