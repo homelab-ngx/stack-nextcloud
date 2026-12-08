@@ -90,6 +90,8 @@ let
         chmod 0600 ${homeDir}/first-admin-password.tmp
         mv ${homeDir}/first-admin-password.tmp ${homeDir}/first-admin-password
       fi
+      # Run initial mimetype migrations while the instance is empty.
+      ${occ} maintenance:repair --include-expensive
     fi
 
     # Sign-in through an OIDC provider when all three variables are set.

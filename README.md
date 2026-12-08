@@ -88,10 +88,9 @@ To restore:
 To replace the database from the host, run:
 
 ```bash
-systemd-run -M nextcloud --wait --pipe -- /bin/sh -c \
+systemd-run -M nextcloud --wait --pipe --setenv=PATH=/run/current-system/sw/bin -- /bin/sh -c \
   'runuser -u postgres -- dropdb --if-exists nextcloud && \
-   runuser -u postgres -- createdb -O nextcloud nextcloud && \
-   zstdcat /var/backup/postgresql/nextcloud.sql.zst | runuser -u postgres -- psql -v ON_ERROR_STOP=1 nextcloud'
+   zstdcat /var/backup/postgresql/nextcloud.sql.zstd | runuser -u postgres -- psql -v ON_ERROR_STOP=1 -q postgres'
 ```
 
 <!-- manifest:start -->
